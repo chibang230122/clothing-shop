@@ -1,23 +1,243 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="utf-8"><title th:text="|Hóa đơn ${order.orderCode}|">Hóa đơn bán hàng</title>
-    <style>body{font:16px system-ui,sans-serif;max-width:850px;margin:2rem auto;color:#202530}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ccc;padding:.6rem;text-align:left}tfoot th{text-align:right}@media print{body{margin:0}}</style>
-</head><body>
-<header><p>Clothing Shop</p><h1>Hóa đơn bán hàng</h1></header>
-<p>Mã đơn <strong th:text="${order.orderCode}"></strong> · Ngày đặt <span th:text="${#temporals.format(order.orderDate,'dd/MM/yyyy HH:mm')}"></span></p>
-<p>Người nhận <span th:text="${order.recipientName}"></span></p>
-<p>Địa chỉ giao hàng <span th:text="${order.shippingAddress}"></span></p>
-<p>Trạng thái đơn <span th:text="${order.orderStatus}"></span> · Thanh toán <span th:text="${order.paymentMethod + ' / ' + order.paymentStatus}"></span></p>
-<table><caption>Chi tiết đơn hàng (VNĐ)</caption>
-    <thead><tr><th>Sản phẩm</th><th>Size / Màu</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead>
-    <tbody><tr th:each="item : ${items}">
-        <td th:text="${item.productVariant.product.productName}"></td>
-        <td th:text="|${item.productVariant.size} / ${item.productVariant.color}|"></td>
-        <td th:text="${item.quantity}"></td><td th:text="${#numbers.formatCurrency(item.unitPrice)}"></td>
-        <td th:text="${#numbers.formatCurrency(item.lineTotal)}"></td></tr></tbody>
-    <tfoot>
-    <tr><th colspan="4">Tạm tính</th><td th:text="${#numbers.formatCurrency(order.subtotal)}"></td></tr>
-    <tr><th colspan="4">Phí vận chuyển</th><td th:text="${#numbers.formatCurrency(order.shippingFee)}"></td></tr>
-    <tr><th colspan="4">Tổng cộng</th><td th:text="${#numbers.formatCurrency(order.totalAmount)}"></td></tr>
-    </tfoot></table></body></html>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|Hóa đơn ${order.orderCode}|">
+        Hóa đơn bán hàng
+    </title>
+</head>
+
+<body style="margin:0;padding:0;background:#eeeeee;font-family:Arial,sans-serif;color:#243044;font-size:14px;">
+
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"
+       style="background:#eeeeee;">
+    <tr>
+        <td align="center" style="padding:24px 8px;">
+
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0"
+                   style="max-width:680px;background:#ffffff;">
+                <tr>
+                    <td style="padding:26px 20px;">
+
+
+                        <div style="font-size:24px;font-weight:bold;letter-spacing:2px;color:#18344b;">
+                            CLOTHING SHOP
+                        </div>
+
+                        <div style="border-bottom:2px solid #18344b;margin:18px 0;"></div>
+
+
+                        <h1 style="font-size:22px;text-align:center;margin:20px 0 6px;">
+                            HÓA ĐƠN BÁN HÀNG
+                        </h1>
+
+                        <p style="text-align:center;color:#64748b;margin:0 0 24px;">
+                            Sales Invoice
+                        </p>
+
+
+                        <table width="100%" cellspacing="0" cellpadding="8"
+                               style="border-collapse:collapse;font-size:13px;">
+
+                            <tr>
+                                <th scope="row" width="38%"
+                                    style="border:1px solid #cbd5e1;background:#f8fafc;text-align:left;">
+                                    Mã đơn hàng<br>
+                                    <span style="font-size:11px;font-weight:normal;color:#64748b;">
+                                        Order number
+                                    </span>
+                                </th>
+                                <td style="border:1px solid #cbd5e1;overflow-wrap:anywhere;"
+                                    th:text="${order.orderCode}">
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th scope="row" width="38%"
+                                    style="border:1px solid #cbd5e1;background:#f8fafc;text-align:left;">
+                                    Ngày đặt hàng<br>
+                                    <span style="font-size:11px;font-weight:normal;color:#64748b;">
+                                        Order date
+                                    </span>
+                                </th>
+                                <td style="border:1px solid #cbd5e1;overflow-wrap:anywhere;"
+                                    th:text="${#temporals.format(order.orderDate,'dd/MM/yyyy HH:mm')}">
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th scope="row" width="38%"
+                                    style="border:1px solid #cbd5e1;background:#f8fafc;text-align:left;">
+                                    Người nhận<br>
+                                    <span style="font-size:11px;font-weight:normal;color:#64748b;">
+                                        Recipient
+                                    </span>
+                                </th>
+                                <td style="border:1px solid #cbd5e1;overflow-wrap:anywhere;"
+                                    th:text="${order.recipientName}">
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th scope="row" width="38%"
+                                    style="border:1px solid #cbd5e1;background:#f8fafc;text-align:left;">
+                                    Địa chỉ giao hàng<br>
+                                    <span style="font-size:11px;font-weight:normal;color:#64748b;">
+                                        Shipping address
+                                    </span>
+                                </th>
+                                <td style="border:1px solid #cbd5e1;overflow-wrap:anywhere;"
+                                    th:text="${order.shippingAddress}">
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th scope="row" width="38%"
+                                    style="border:1px solid #cbd5e1;background:#f8fafc;text-align:left;">
+                                    Trạng thái đơn hàng<br>
+                                    <span style="font-size:11px;font-weight:normal;color:#64748b;">
+                                        Order status
+                                    </span>
+                                </th>
+                                <td style="border:1px solid #cbd5e1;overflow-wrap:anywhere;"
+                                    th:text="${order.orderStatus}">
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th scope="row" width="38%"
+                                    style="border:1px solid #cbd5e1;background:#f8fafc;text-align:left;">
+                                    Phương thức thanh toán<br>
+                                    <span style="font-size:11px;font-weight:normal;color:#64748b;">
+                                        Payment method
+                                    </span>
+                                </th>
+                                <td style="border:1px solid #cbd5e1;overflow-wrap:anywhere;"
+                                    th:text="${order.paymentMethod}">
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <th scope="row" width="38%"
+                                    style="border:1px solid #cbd5e1;background:#f8fafc;text-align:left;">
+                                    Trạng thái thanh toán<br>
+                                    <span style="font-size:11px;font-weight:normal;color:#64748b;">
+                                        Payment status
+                                    </span>
+                                </th>
+                                <td style="border:1px solid #cbd5e1;overflow-wrap:anywhere;"
+                                    th:text="${order.paymentStatus}">
+                                </td>
+                            </tr>
+
+                        </table>
+
+                        <h2 style="font-size:15px;margin:26px 0 12px;">
+                            CHI TIẾT SẢN PHẨM
+                        </h2>
+
+                        <table width="100%" cellspacing="0" cellpadding="6"
+                               style="border-collapse:collapse;font-size:12px;">
+
+                            <thead>
+                            <tr style="background:#18344b;color:#ffffff;">
+                                <th align="left">
+                                    Sản phẩm / Size / Màu
+                                </th>
+                                <th align="center">SL</th>
+                                <th align="right">Đơn giá</th>
+                                <th align="right">Thành tiền</th>
+                            </tr>
+                            </thead>
+
+                            <tbody>
+                            <tr th:each="item : ${items}">
+
+                                <td style="border-bottom:1px solid #cbd5e1;">
+                                    <strong th:text="${item.productVariant.product.productName}">
+                                    </strong>
+
+                                    <br>
+
+                                    <span style="color:#64748b;"
+                                          th:text="|${item.productVariant.size} / ${item.productVariant.color}|">
+                                        </span>
+                                </td>
+
+                                <td align="center"
+                                    style="border-bottom:1px solid #cbd5e1;"
+                                    th:text="${item.quantity}">
+                                </td>
+
+                                <td align="right"
+                                    style="border-bottom:1px solid #cbd5e1;"
+                                    th:text="${#numbers.formatCurrency(item.unitPrice)}">
+                                </td>
+
+                                <td align="right"
+                                    style="border-bottom:1px solid #cbd5e1;"
+                                    th:text="${#numbers.formatCurrency(item.lineTotal)}">
+                                </td>
+
+                            </tr>
+                            </tbody>
+
+                        </table>
+
+
+                        <table width="100%" cellspacing="0" cellpadding="8"
+                               style="margin-top:18px;border-collapse:collapse;font-size:14px;">
+
+                            <tr>
+                                <td>Tạm tính</td>
+                                <td align="right"
+                                    th:text="${#numbers.formatCurrency(order.subtotal)}">
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <td>Phí vận chuyển</td>
+                                <td align="right"
+                                    th:text="${#numbers.formatCurrency(order.shippingFee)}">
+                                </td>
+                            </tr>
+
+                            <tr style="background:#eaf1f5;color:#18344b;font-weight:bold;">
+                                <td style="border-top:2px solid #18344b;">
+                                    TỔNG THANH TOÁN
+                                </td>
+
+                                <td align="right"
+                                    style="border-top:2px solid #18344b;font-size:18px;"
+                                    th:text="${#numbers.formatCurrency(order.totalAmount)}">
+                                </td>
+                            </tr>
+
+                        </table>
+
+
+                        <p style="text-align:center;font-weight:bold;margin:28px 0 6px;">
+                            Cảm ơn quý khách đã mua hàng tại Clothing Shop!
+                        </p>
+
+                        <p style="text-align:center;font-style:italic;color:#64748b;font-size:12px;margin:0 0 22px;">
+                            Thank you for shopping with us!
+                        </p>
+
+
+                        <div style="border-top:1px solid #cbd5e1;padding-top:12px;color:#64748b;font-size:11px;">
+                            Thông tin đơn hàng được ghi nhận tại thời điểm gửi email.
+                            Vui lòng kiểm tra trạng thái thanh toán ở trên.
+                        </div>
+
+                    </td>
+                </tr>
+            </table>
+
+        </td>
+    </tr>
+</table>
+
+</body>
+</html>

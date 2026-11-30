@@ -48,12 +48,17 @@ public class InvoiceController {
         }
         try {
             var message = mail.createMimeMessage();
-            var helper = new MimeMessageHelper(message, true, "UTF-8");
+            var helper = new MimeMessageHelper(message, false, "UTF-8");
             helper.setFrom(from);
             helper.setTo(invoice.email());
             helper.setSubject("Clothing Shop – Hóa đơn bán hàng #" + id);
-            helper.setText("Cảm ơn bạn đã mua hàng tại Clothing Shop. Hóa đơn của bạn có trong tệp đính kèm.");
-            helper.addAttachment(invoice.filename(), new ByteArrayResource(invoice.content()), "text/html;charset=UTF-8");
+            helper.setText(
+                    new String(
+                            invoice.content(),
+                            java.nio.charset.StandardCharsets.UTF_8
+                    ),
+                    true
+            );
             mail.send(message);
             return ResponseEntity.ok(Map.of("message", "Máy chủ thư đã tiếp nhận hóa đơn."));
         } catch (MessagingException | MailException ex) {
