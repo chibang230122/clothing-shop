@@ -1,10 +1,11 @@
-
 package com.example.clothingshop.service;
 
 import com.example.clothingshop.entity.OrderItem;
 import com.example.clothingshop.entity.ProductVariant;
 import com.example.clothingshop.entity.ShopOrder;
+import com.example.clothingshop.entity.Voucher;
 import com.example.clothingshop.repository.OrderItemRepository;
+import com.example.clothingshop.repository.VoucherRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
@@ -19,13 +20,16 @@ import java.util.List;
 public class OrderCancellationService {
 
     private final OrderItemRepository orderItemRepository;
+    private final VoucherRepository voucherRepository;
 
     @PersistenceContext
     private EntityManager entityManager;
 
     public OrderCancellationService(
-            OrderItemRepository orderItemRepository) {
+            OrderItemRepository orderItemRepository,
+            VoucherRepository voucherRepository) {
         this.orderItemRepository = orderItemRepository;
+        this.voucherRepository = voucherRepository;
     }
 
     @Transactional
@@ -74,6 +78,23 @@ public class OrderCancellationService {
             entityManager.persist(new com.example.clothingshop.entity.StockTransaction(
                     variant, "RETURN", item.getQuantity(), before, after,
                     order.getOrderCode(), "Hoàn kho do khách hủy đơn", order.getUser()));
+        }
+
+        // Hoàn trả lại 1 lượt sử dụng Voucher nếu đơn hàng có áp dụng mã giảm giá
+        if (order.getVoucherCode() != null && !order.getVoucherCode().isBlank()) {
+            voucherRepository.findByCodeIgnoreCase(order.getVoucherCode().trim())
+                    .ifPresent(v -> {
+                        Voucher lockedVoucher = entityManager.find(
+                                Voucher.class,
+                                v.getVoucherId(),
+                                LockModeType.PESSIMISTIC_WRITE
+                        );
+                        if (lockedVoucher != null) {
+                            int currentQty = lockedVoucher.getQuantity() != null
+                                    ? lockedVoucher.getQuantity() : 0;
+                            lockedVoucher.setQuantity(currentQty + 1);
+                        }
+                    });
         }
 
         order.setOrderStatus("CANCELLED");

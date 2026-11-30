@@ -54,6 +54,9 @@ public class ShopOrder {
     @Column(name = "Note", length = 500)
     private String note;
 
+    @Column(name = "VoucherCode", length = 50)
+    private String voucherCode;
+
     public ShopOrder() {
     }
 
@@ -167,5 +170,13 @@ public class ShopOrder {
 
     public void setNote(String note) {
         this.note = note;
+    }
+
+    public String getVoucherCode() {
+        return voucherCode;
+    }
+
+    public void setVoucherCode(String voucherCode) {
+        this.voucherCode = voucherCode;
     }
 }
