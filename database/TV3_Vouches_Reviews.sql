@@ -38,3 +38,25 @@ BEGIN
     );
 END;
 GO
+
+IF COL_LENGTH('dbo.Orders', 'VoucherCode') IS NULL
+BEGIN
+ALTER TABLE dbo.Orders ADD VoucherCode VARCHAR(50) NULL;
+END;
+GO
+
+IF EXISTS (
+    SELECT 1
+    FROM sys.check_constraints
+    WHERE name = N'CK_Orders_TotalAmount'
+      AND parent_object_id = OBJECT_ID(N'dbo.Orders')
+)
+BEGIN
+ALTER TABLE dbo.Orders DROP CONSTRAINT CK_Orders_TotalAmount;
+END;
+GO
+
+ALTER TABLE dbo.Orders WITH CHECK
+    ADD CONSTRAINT CK_Orders_TotalAmount
+    CHECK (TotalAmount >= 0 AND TotalAmount <= Subtotal + ShippingFee);
+GO

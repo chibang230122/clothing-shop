@@ -1,6 +1,7 @@
 package com.example.clothingshop.service;
 
 import com.example.clothingshop.entity.Voucher;
+import com.example.clothingshop.repository.ShopOrderRepository;
 import com.example.clothingshop.repository.VoucherRepository;
 import org.springframework.stereotype.Service;
 
@@ -12,9 +13,12 @@ import java.time.LocalDateTime;
 public class VoucherService {
 
     private final VoucherRepository voucherRepository;
+    private final ShopOrderRepository shopOrderRepository;
 
-    public VoucherService(VoucherRepository voucherRepository) {
+    public VoucherService(VoucherRepository voucherRepository,
+                          ShopOrderRepository shopOrderRepository) {
         this.voucherRepository = voucherRepository;
+        this.shopOrderRepository = shopOrderRepository;
     }
 
     public record VoucherResult(
@@ -25,13 +29,34 @@ public class VoucherService {
             String message
     ) {}
 
+    // Dùng cho Thymeleaf kiểm tra nhanh xem tài khoản hiện tại đã dùng mã này chưa
+    public boolean isUsedByUser(String code, String userEmail) {
+        if (code == null || code.isBlank() || userEmail == null || userEmail.isBlank()) {
+            return false;
+        }
+        return shopOrderRepository.hasUsedVoucher(userEmail.trim(), code.trim());
+    }
+
+    // Giữ lại hàm 2 tham số để tương thích các chỗ gọi cũ
     public VoucherResult evaluate(String rawCode, BigDecimal subTotal) {
+        return evaluate(rawCode, subTotal, null);
+    }
+
+    // Hàm 3 tham số: kiểm tra thêm điều kiện mỗi tài khoản chỉ dùng mã này 1 lần
+    public VoucherResult evaluate(String rawCode, BigDecimal subTotal, String userEmail) {
         BigDecimal safeSubTotal = subTotal != null ? subTotal : BigDecimal.ZERO;
         if (rawCode == null || rawCode.trim().isEmpty()) {
             return null;
         }
 
         String cleanCode = rawCode.trim().toUpperCase();
+
+        if (userEmail != null && !userEmail.isBlank()
+                && shopOrderRepository.hasUsedVoucher(userEmail.trim(), cleanCode)) {
+            return new VoucherResult(false, cleanCode, BigDecimal.ZERO, safeSubTotal,
+                    "Mỗi tài khoản chỉ được sử dụng mã giảm giá này 1 lần!");
+        }
+
         Voucher v = voucherRepository.findByCodeIgnoreCase(cleanCode).orElse(null);
         LocalDateTime now = LocalDateTime.now();
 

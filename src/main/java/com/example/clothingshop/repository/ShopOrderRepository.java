@@ -73,4 +73,17 @@ public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
     }
 
     long countByOrderStatus(String orderStatus);
+
+    @Query("""
+        SELECT COUNT(o) > 0
+        FROM ShopOrder o
+        WHERE LOWER(o.user.email) = LOWER(:email)
+          AND o.voucherCode IS NOT NULL
+          AND UPPER(o.voucherCode) = UPPER(:voucherCode)
+          AND o.orderStatus <> 'CANCELLED'
+        """)
+    boolean hasUsedVoucher(
+            @Param("email") String email,
+            @Param("voucherCode") String voucherCode
+    );
 }

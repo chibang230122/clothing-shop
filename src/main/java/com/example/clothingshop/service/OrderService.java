@@ -1,4 +1,3 @@
-
 package com.example.clothingshop.service;
 
 import com.example.clothingshop.dto.CheckoutForm;
@@ -9,11 +8,13 @@ import com.example.clothingshop.entity.ProductVariant;
 import com.example.clothingshop.entity.ShopOrder;
 import com.example.clothingshop.entity.StockTransaction;
 import com.example.clothingshop.entity.User;
+import com.example.clothingshop.entity.Voucher;
 import com.example.clothingshop.repository.CartItemRepository;
 import com.example.clothingshop.repository.CartRepository;
 import com.example.clothingshop.repository.OrderItemRepository;
 import com.example.clothingshop.repository.ShopOrderRepository;
 import com.example.clothingshop.repository.UserRepository;
+import com.example.clothingshop.repository.VoucherRepository;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -36,6 +37,8 @@ public class OrderService {
     private final ShopOrderRepository shopOrderRepository;
     private final OrderItemRepository orderItemRepository;
     private final UserRepository userRepository;
+    private final VoucherService voucherService;
+    private final VoucherRepository voucherRepository;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -45,13 +48,17 @@ public class OrderService {
             CartItemRepository cartItemRepository,
             ShopOrderRepository shopOrderRepository,
             OrderItemRepository orderItemRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            VoucherService voucherService,
+            VoucherRepository voucherRepository) {
 
         this.cartRepository = cartRepository;
         this.cartItemRepository = cartItemRepository;
         this.shopOrderRepository = shopOrderRepository;
         this.orderItemRepository = orderItemRepository;
         this.userRepository = userRepository;
+        this.voucherService = voucherService;
+        this.voucherRepository = voucherRepository;
     }
 
     @Transactional
@@ -196,14 +203,27 @@ public class OrderService {
 
             // Trừ tồn kho trong cùng transaction với việc tạo đơn hàng.
             variant.setStockQuantity(stock - quantity);
-            entityManager.persist(new StockTransaction(variant, "SALE", -quantity, stock, stock - quantity, order.getOrderCode(), "Xuất kho khi đặt hàng", user));
+            entityManager.persist(new StockTransaction(
+                    variant, "SALE", -quantity, stock, stock - quantity,
+                    order.getOrderCode(), "Xuất kho khi đặt hàng", user));
         }
 
         BigDecimal shippingFee = BigDecimal.ZERO;
+        BigDecimal finalTotal = subtotal.add(shippingFee);
+        String appliedVoucherCode = null;
+
+        // Kiểm tra, trừ tiền và trừ 1 lượt sử dụng Voucher trong cùng transaction
+        VoucherService.VoucherResult vResult =
+                consumeVoucher(form.getVoucherCode(), subtotal, user.getEmail());
+        if (vResult != null) {
+            finalTotal = vResult.finalTotal().add(shippingFee);
+            appliedVoucherCode = vResult.code();
+        }
 
         order.setSubtotal(subtotal);
         order.setShippingFee(shippingFee);
-        order.setTotalAmount(subtotal.add(shippingFee));
+        order.setTotalAmount(finalTotal);
+        order.setVoucherCode(appliedVoucherCode);
 
         shopOrderRepository.save(order);
 
@@ -254,6 +274,18 @@ public class OrderService {
             throw new IllegalArgumentException("Giá sản phẩm không hợp lệ.");
         }
 
+        BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(quantity));
+        BigDecimal finalTotal = lineTotal;
+        String appliedVoucherCode = null;
+
+        // Kiểm tra, trừ tiền và trừ 1 lượt sử dụng Voucher cho đơn Mua ngay
+        VoucherService.VoucherResult vResult =
+                consumeVoucher(form.getVoucherCode(), lineTotal, user.getEmail());
+        if (vResult != null) {
+            finalTotal = vResult.finalTotal();
+            appliedVoucherCode = vResult.code();
+        }
+
         ShopOrder order = new ShopOrder();
         order.setUser(user);
         order.setOrderCode(generateOrderCode());
@@ -266,10 +298,10 @@ public class OrderService {
         order.setPaymentStatus("UNPAID");
         order.setNote(form.getNote() == null || form.getNote().isBlank() ? null : form.getNote().trim());
 
-        BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(quantity));
         order.setSubtotal(lineTotal);
         order.setShippingFee(BigDecimal.ZERO);
-        order.setTotalAmount(lineTotal);
+        order.setTotalAmount(finalTotal);
+        order.setVoucherCode(appliedVoucherCode);
         order = shopOrderRepository.saveAndFlush(order);
 
         OrderItem item = new OrderItem();
@@ -281,8 +313,42 @@ public class OrderService {
         orderItemRepository.save(item);
 
         variant.setStockQuantity(stock - quantity);
-        entityManager.persist(new StockTransaction(variant, "SALE", -quantity, stock, stock - quantity, order.getOrderCode(), "Xuất kho khi đặt hàng", user));
+        entityManager.persist(new StockTransaction(
+                variant, "SALE", -quantity, stock, stock - quantity,
+                order.getOrderCode(), "Xuất kho khi đặt hàng", user));
         return order;
+    }
+
+    private VoucherService.VoucherResult consumeVoucher(
+            String rawCode, BigDecimal subtotal, String email) {
+        if (rawCode == null || rawCode.trim().isEmpty()) {
+            return null;
+        }
+
+        VoucherService.VoucherResult vResult =
+                voucherService.evaluate(rawCode, subtotal, email);
+        if (vResult == null || !vResult.valid()) {
+            throw new IllegalArgumentException(
+                    vResult != null ? vResult.message() : "Mã giảm giá không hợp lệ.");
+        }
+
+        Voucher voucher = voucherRepository.findByCodeIgnoreCase(vResult.code())
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy mã giảm giá."));
+
+        Voucher lockedVoucher = entityManager.find(
+                Voucher.class,
+                voucher.getVoucherId(),
+                LockModeType.PESSIMISTIC_WRITE
+        );
+        entityManager.refresh(lockedVoucher, LockModeType.PESSIMISTIC_WRITE);
+
+        if (lockedVoucher == null || Boolean.FALSE.equals(lockedVoucher.getIsActive())
+                || lockedVoucher.getQuantity() == null || lockedVoucher.getQuantity() <= 0) {
+            throw new IllegalArgumentException("Mã giảm giá đã hết lượt sử dụng.");
+        }
+
+        lockedVoucher.setQuantity(lockedVoucher.getQuantity() - 1);
+        return vResult;
     }
 
     private void validateCheckoutForm(CheckoutForm form) {

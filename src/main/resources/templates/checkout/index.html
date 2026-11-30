@@ -38,7 +38,8 @@
 
 <div class="container checkout-page my-4"
      th:with="orderAmt=${totalAmount != null ? totalAmount.doubleValue() : 0.0},
-              vResult=${voucherService.evaluate(appliedVoucherCode, totalAmount)}">
+              currentEmail=${#authentication != null ? #authentication.name : ''},
+              vResult=${voucherService.evaluate(appliedVoucherCode, totalAmount, currentEmail)}">
 
     <h2 class="mb-4">Thanh toán đơn hàng</h2>
 
@@ -238,7 +239,8 @@
 
                                 <div th:each="v : ${shopVouchers}"
                                      th:with="minAmt=${v.minOrderAmount != null ? v.minOrderAmount.doubleValue() : 0.0},
-                                              eligible=${orderAmt >= minAmt}">
+                                              alreadyUsed=${voucherService.isUsedByUser(v.code, currentEmail)},
+                                              eligible=${!alreadyUsed and orderAmt >= minAmt}">
 
                                     <!-- 1. MÃ ÁP DỤNG ĐƯỢC: Hiện màu nổi bật + Nút Áp dụng -->
                                     <div th:if="${eligible}"
@@ -262,7 +264,7 @@
                                         </a>
                                     </div>
 
-                                    <!-- 2. MÃ KHÔNG ÁP DỤNG ĐƯỢC: Làm xám đi + Khóa không cho chọn -->
+                                    <!-- 2. MÃ KHÔNG ÁP DỤNG ĐƯỢC (ĐÃ DÙNG HOẶC CHƯA ĐỦ ĐK): Làm xám + Khóa nút -->
                                     <div th:unless="${eligible}"
                                          class="d-flex justify-content-between align-items-center border rounded p-2 mb-2 voucher-item-disabled">
                                         <div class="pe-2">
@@ -275,10 +277,11 @@
                                                 </span>
                                             </div>
                                             <div style="font-size: 12px;"
-                                                 th:text="'Mua thêm ' + ${#numbers.formatDecimal(minAmt - orderAmt,0,'COMMA',0,'POINT')} + ' đ để áp dụng'">
+                                                 th:text="${alreadyUsed ? 'Tài khoản của bạn đã sử dụng mã này' : 'Mua thêm ' + #numbers.formatDecimal(minAmt - orderAmt,0,'COMMA',0,'POINT') + ' đ để áp dụng'}">
                                             </div>
                                         </div>
-                                        <button type="button" class="btn btn-secondary btn-sm flex-shrink-0" disabled>
+                                        <button type="button" class="btn btn-secondary btn-sm flex-shrink-0" disabled
+                                                th:text="${alreadyUsed ? 'Đã sử dụng' : 'Không đủ ĐK'}">
                                             Không đủ ĐK
                                         </button>
                                     </div>

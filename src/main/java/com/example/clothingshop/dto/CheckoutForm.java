@@ -73,4 +73,14 @@ public class CheckoutForm {
     public void setNote(String note) {
         this.note = note;
     }
+
+    private String voucherCode;
+
+    public String getVoucherCode() {
+        return voucherCode;
+    }
+
+    public void setVoucherCode(String voucherCode) {
+        this.voucherCode = voucherCode;
+    }
 }
